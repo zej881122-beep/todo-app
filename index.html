@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo - 待办事项</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- ========== 应用标题 ========== -->
+        <header>
+            <h1>📋 Todo List</h1>
+            <p class="subtitle">我的待办事项管理</p>
+        </header>
+
+        <!-- ========== 输入区域 ========== -->
+        <div class="input-area">
+            <input type="text" id="todoInput" placeholder="添加新的待办事项..." autocomplete="off">
+            <button id="addBtn" title="添加">
+                <span>＋</span>
+            </button>
+        </div>
+
+        <!-- ========== 筛选按钮 ========== -->
+        <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all">全部 <span class="count" id="countAll">0</span></button>
+            <button class="filter-btn" data-filter="active">进行中 <span class="count" id="countActive">0</span></button>
+            <button class="filter-btn" data-filter="completed">已完成 <span class="count" id="countCompleted">0</span></button>
+        </div>
+
+        <!-- ========== 待办列表 ========== -->
+        <ul id="todoList" class="todo-list"></ul>
+
+        <!-- ========== 底部操作栏 ========== -->
+        <div class="footer-bar">
+            <span id="itemsLeft">剩余 0 项</span>
+            <button id="clearCompleted">清除已完成</button>
+        </div>
+    </div>
+
+    <!-- ========== 算法说明区域 ========== -->
+    <div class="container algorithm-section">
+        <h2>🔍 三种核心算法说明</h2>
+        <p class="algorithm-intro">
+            这个 Todo 应用虽小，但涉及了前端开发中三种关键算法。以下是对它们的详细解析。
+        </p>
+
+        <!-- 算法 1 -->
+        <div class="algorithm-card">
+            <h3>算法一：CRUD 数据管理算法</h3>
+            <div class="algo-meta">
+                <span class="tag tag-complexity">时间复杂度：O(1) ~ O(n)</span>
+                <span class="tag tag-type">数据操作</span>
+            </div>
+            <div class="algo-body">
+                <p>
+                    <strong>CRUD</strong> 是 Create（创建）、Read（读取）、Update（更新）、Delete（删除）的缩写，
+                    是任何数据驱动应用中最基础的算法模式。在本 Todo 应用中，这四个操作分别对应：
+                </p>
+                <table class="algo-table">
+                    <thead>
+                        <tr><th>操作</th><th>对应功能</th><th>复杂度</th><th>实现方式</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Create</strong></td><td>添加新待办</td><td>O(1)</td><td><code>array.push()</code></td></tr>
+                        <tr><td><strong>Read</strong></td><td>渲染列表</td><td>O(n)</td><td><code>array.filter() + DOM 遍历</code></td></tr>
+                        <tr><td><strong>Update</strong></td><td>切换完成状态</td><td>O(n)</td><td><code>array.findIndex() + 属性修改</code></td></tr>
+                        <tr><td><strong>Delete</strong></td><td>删除待办</td><td>O(n)</td><td><code>array.splice()</code></td></tr>
+                    </tbody>
+                </table>
+                <p>
+                    <strong>核心思想：</strong>以 JavaScript 数组 <code>todos</code> 作为唯一数据源（Single Source of Truth），
+                    所有操作先修改数组，再调用 <code>render()</code> 同步到页面 DOM。
+                    这种 <strong>数据驱动视图</strong> 的模式是现代前端框架（React/Vue）的雏形。
+                </p>
+                <pre><code>// 添加待办 — O(1)
+function addTodo(text) {
+    todos.push({ id: Date.now(), text, completed: false });
+    saveToStorage();  // 持久化
+    render();         // 同步视图
+}
+
+// 删除待办 — O(n)，需遍历查找索引
+function deleteTodo(id) {
+    const index = todos.findIndex(t => t.id === id);
+    todos.splice(index, 1);
+    saveToStorage();
+    render();
+}
+
+// 更新状态 — O(n)，需遍历查找
+function toggleTodo(id) {
+    const todo = todos.find(t => t.id === id);
+    todo.completed = !todo.completed;
+    saveToStorage();
+    render();
+}</code></pre>
+            </div>
+        </div>
+
+        <!-- 算法 2 -->
+        <div class="algorithm-card">
+            <h3>算法二：列表过滤与排序算法</h3>
+            <div class="algo-meta">
+                <span class="tag tag-complexity">时间复杂度：O(n)</span>
+                <span class="tag tag-type">数据处理</span>
+            </div>
+            <div class="algo-body">
+                <p>
+                    筛选功能允许用户在"全部 / 进行中 / 已完成"三种视图中切换，
+                    核心使用的是 JavaScript 原生 <code>Array.prototype.filter()</code> 方法。
+                </p>
+                <h4>过滤算法流程图</h4>
+                <pre><code>输入: todos 数组 + filter 状态
+                │
+        ┌───────┼───────┐
+        ▼               ▼               ▼
+    filter='all'    filter='active'   filter='completed'
+        │               │               │
+        ▼               ▼               ▼
+    todos           todos.filter(     todos.filter(
+    (不过滤)         t => !t.completed) t => t.completed)
+        │               │               │
+        └───────┼───────┘
+                ▼
+        输出: filteredTodos 数组
+                │
+                ▼
+        对每个元素调用 createTodoElement()
+        追加到 DOM</code></pre>
+                <h4>filter() 底层原理</h4>
+                <p>
+                    <code>Array.prototype.filter(callback)</code> 遍历数组中的每一项，
+                    将 <code>callback</code> 返回值为 <code>true</code> 的元素收集到新数组中，
+                    返回新数组，<strong>不修改原数组</strong>（不可变操作）。
+                </p>
+                <pre><code>// 自定义实现 filter，理解其内部逻辑
+function myFilter(array, predicate) {
+    const result = [];
+    for (let i = 0; i < array.length; i++) {
+        if (predicate(array[i], i, array)) {  // 判断条件
+            result.push(array[i]);              // 符合条件的加入结果
+        }
+    }
+    return result;
+}
+
+// 使用示例
+const active = myFilter(todos, t => !t.completed);</code></pre>
+                <p>
+                    <strong>时间分析：</strong>filter 必须遍历全部 n 个元素，时间复杂度 <strong>O(n)</strong>。
+                    配合渲染操作，总复杂度仍为 O(n)。对于日常待办列表（通常 n < 200），这个性能完全足够。
+                </p>
+            </div>
+        </div>
+
+        <!-- 算法 3 -->
+        <div class="algorithm-card">
+            <h3>算法三：localStorage 本地持久化算法</h3>
+            <div class="algo-meta">
+                <span class="tag tag-complexity">时间复杂度：O(n) 序列化</span>
+                <span class="tag tag-type">存储</span>
+            </div>
+            <div class="algo-body">
+                <p>
+                    应用使用浏览器 <code>localStorage</code> 实现数据持久化——页面刷新后数据不丢失。
+                    核心是<strong>序列化</strong>和<strong>反序列化</strong>两个过程。
+                </p>
+                <h4>数据结构转换</h4>
+                <table class="algo-table">
+                    <thead>
+                        <tr><th>阶段</th><th>数据形态</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>运行时</td><td>JavaScript 对象数组</td><td><code>[{id, text, completed}, ...]</code></td></tr>
+                        <tr><td>↓ 序列化</td><td><code>JSON.stringify()</code></td><td>对象 → JSON 字符串</td></tr>
+                        <tr><td>存储中</td><td>UTF-16 字符串</td><td>存入 localStorage</td></tr>
+                        <tr><td>↑ 反序列化</td><td><code>JSON.parse()</code></td><td>JSON 字符串 → 对象</td></tr>
+                        <tr><td>运行时</td><td>JavaScript 对象数组</td><td>应用重新获得数据</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>// ===== 保存算法：对象 → JSON → localStorage =====
+function saveTodos(todos) {
+    // 步骤1: 序列化 — 将 JS 对象转为 JSON 字符串
+    const jsonString = JSON.stringify(todos);
+    // 步骤2: 存储 — 写入浏览器本地存储
+    localStorage.setItem('todo-app-data', jsonString);
+}
+
+// ===== 加载算法：localStorage → JSON → 对象 =====
+function loadTodos() {
+    // 步骤1: 读取 — 从浏览器本地存储取出字符串
+    const jsonString = localStorage.getItem('todo-app-data');
+    // 步骤2: 反序列化 — 将 JSON 字符串还原为 JS 对象
+    if (jsonString) {
+        return JSON.parse(jsonString);  // 成功 → 返回对象数组
+    }
+    return [];  // 首次使用或数据损坏 → 返回空数组
+}
+
+// ===== JSON.stringify 原理（简易版） =====
+function simpleStringify(obj) {
+    if (typeof obj === 'string') return '"' + obj + '"';
+    if (typeof obj === 'number' || typeof obj === 'boolean')
+        return String(obj);
+    if (obj === null) return 'null';
+    if (Array.isArray(obj)) {
+        return '[' + obj.map(simpleStringify).join(',') + ']';
+    }
+    // 对象
+    const pairs = Object.keys(obj).map(k =>
+        '"' + k + '":' + simpleStringify(obj[k])
+    );
+    return '{' + pairs.join(',') + '}';
+}</code></pre>
+                <h4>异常处理</h4>
+                <p>
+                    实际实现中需要处理三种边界情况：
+                </p>
+                <ol>
+                    <li><strong>存储空间满</strong>（5MB 限制）→ try-catch 捕获异常</li>
+                    <li><strong>隐私模式</strong>下 localStorage 不可用 → 降级为内存存储</li>
+                    <li><strong>数据损坏</strong>（用户手动修改了存储）→ JSON.parse 抛异常，回退为空数组</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- 算法对比总结 -->
+        <div class="algorithm-summary">
+            <h3>📊 三种算法对比总结</h3>
+            <table class="algo-table">
+                <thead>
+                    <tr><th>算法</th><th>时间复杂度</th><th>空间复杂度</th><th>核心方法</th><th>适用场景</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>CRUD 数据管理</strong></td>
+                        <td>O(1) ~ O(n)</td>
+                        <td>O(1)</td>
+                        <td>push / splice / find</td>
+                        <td>一切数据驱动应用的基础</td>
+                    </tr>
+                    <tr>
+                        <td><strong>过滤筛选</strong></td>
+                        <td>O(n)</td>
+                        <td>O(k)（k 为结果数）</td>
+                        <td>Array.filter</td>
+                        <td>列表分类、搜索、排序</td>
+                    </tr>
+                    <tr>
+                        <td><strong>localStorage 持久化</strong></td>
+                        <td>O(n) 序列化</td>
+                        <td>O(n)</td>
+                        <td>JSON.stringify / parse</td>
+                        <td>客户端数据持久化</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
